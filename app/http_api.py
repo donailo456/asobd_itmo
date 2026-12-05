@@ -4,7 +4,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler
 
 from errors import BadRequest, NotFound
-from validation import field, parameter, reading, user_changes, valid_id
+from validation import parameter, valid_id
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -20,73 +20,48 @@ class Handler(BaseHTTPRequestHandler):
         if raw:
             self.wfile.write(raw)
 
-    def body(self):
-        try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if size > 65536 or size < 0:
-                raise ValueError()
-            value = json.loads(self.rfile.read(size))
-            if not isinstance(value, dict):
-                raise ValueError()
-            return value
-        except ValueError:
-            raise BadRequest("invalid JSON body")
-
     def dispatch(self):
         parsed = urllib.parse.urlsplit(self.path)
         params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
-        method = self.command
         path = parsed.path
-        if method == "GET" and path == "/ping":
+        if path == "/ping":
             return 200, None
-        if method == "GET" and path == "/tariffs":
-            day = parameter(params, "date")
-            return 200, self.service.get_tariff(day)
+        if path == "/tariffs":
+            return 200, self.service.get_tariff(parameter(params, "date"))
 
-        match = re.fullmatch(r"/(users|realty)/(\d+)(?:/(readings|invoices|gauges))?", path)
+        match = re.fullmatch(r"/(users|realty)/([0-9]+)(?:/(readings|invoices|payments))?", path)
         if not match:
             raise NotFound()
         group, raw_id, child = match.groups()
-        item_id = int(raw_id)
+        digits = raw_id.lstrip("0") or "0"
+        if len(digits) > 20:
+            raise NotFound()
+        item_id = int(digits)
         if not valid_id(item_id):
             raise NotFound()
+        if group == "users":
+            if child is not None:
+                raise NotFound()
+            return 200, self.service.get_user(item_id)
+        return 200, self.get_realty(item_id, child, params)
 
-        if group == "users" and child is None:
-            if method == "GET":
-                return 200, self.service.get_user(item_id)
-            if method == "PATCH":
-                self.service.update_user(item_id, user_changes(self.body()))
-                return 204, None
+    def get_realty(self, realty_id, child, params):
+        if child is None:
+            return self.service.get_realty(realty_id)
+        if child == "readings":
+            date_from = parameter(params, "date_from")
+            date_to = parameter(params, "date_to")
+            if date_from > date_to:
+                raise BadRequest('invalid "date_from" parameter')
+            return self.service.list_readings(realty_id, date_from, date_to)
 
-        if group == "realty":
-            if method == "GET" and child is None:
-                return 200, self.service.get_realty(item_id)
-            if method == "GET" and child == "readings":
-                date_from = parameter(params, "date_from")
-                date_to = parameter(params, "date_to")
-                if date_from > date_to:
-                    raise BadRequest('invalid "date_from" parameter')
-                return 200, self.service.list_readings(item_id, date_from, date_to)
-            if method == "GET" and child == "invoices":
-                limit = parameter(params, "limit", "10", "int")
-                offset = parameter(params, "offset", "0", "int")
-                return 200, self.service.list_invoices(item_id, limit, offset)
-            if method == "POST" and child == "readings":
-                self.service.create_reading(item_id, reading(self.body()))
-                return 201, None
-            if method == "POST" and child == "gauges":
-                gauge_id = field(self.body(), "gauge_id", valid_id)
-                self.service.install_gauge(item_id, gauge_id)
-                return 201, None
-        raise NotFound()
+        limit = parameter(params, "limit", "10", "int")
+        offset = parameter(params, "offset", "0", "int")
+        if child == "payments":
+            return self.service.list_payments(realty_id, limit, offset)
+        return self.service.list_invoices(realty_id, limit, offset)
 
     def do_GET(self):
-        self.run_request()
-
-    def do_POST(self):
-        self.run_request()
-
-    def do_PATCH(self):
         self.run_request()
 
     def run_request(self):
