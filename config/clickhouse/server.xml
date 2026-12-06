@@ -1,0 +1,32 @@
+<clickhouse>
+    <listen_host>0.0.0.0</listen_host>
+    <timezone>UTC</timezone>
+    <max_server_memory_usage>680000000</max_server_memory_usage>
+    <mark_cache_size>33554432</mark_cache_size>
+    <uncompressed_cache_size>16777216</uncompressed_cache_size>
+    <background_pool_size>8</background_pool_size>
+    <background_schedule_pool_size>32</background_schedule_pool_size>
+    <background_buffer_flush_schedule_pool_size>8</background_buffer_flush_schedule_pool_size>
+    <background_message_broker_schedule_pool_size>8</background_message_broker_schedule_pool_size>
+    <merge_tree>
+        <number_of_free_entries_in_pool_to_execute_mutation>8</number_of_free_entries_in_pool_to_execute_mutation>
+        <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>8</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>
+        <number_of_free_entries_in_pool_to_lower_max_size_of_merge>8</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
+    </merge_tree>
+    <asynchronous_metric_log remove="remove"/>
+    <metric_log remove="remove"/>
+    <part_log remove="remove"/>
+    <query_log remove="remove"/>
+    <query_thread_log remove="remove"/>
+    <query_views_log remove="remove"/>
+    <text_log remove="remove"/>
+    <trace_log remove="remove"/>
+    <kafka><auto_offset_reset>earliest</auto_offset_reset></kafka>
+    <prometheus>
+        <endpoint>/metrics</endpoint>
+        <port>9363</port>
+        <metrics>true</metrics>
+        <events>true</events>
+        <asynchronous_metrics>true</asynchronous_metrics>
+    </prometheus>
+</clickhouse>

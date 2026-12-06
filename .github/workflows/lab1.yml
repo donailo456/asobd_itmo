@@ -1,7 +1,16 @@
-name: Lab 1
+name: Energosbyt lab
 on: pull_request
 jobs:
-  lab1:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      lab: ${{ steps.lab.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: lab
+        run: grep -E '^LAB=[12]$' .labrc | cut -d= -f2 | sed 's/^/number=/' >> "$GITHUB_OUTPUT"
+  check:
+    needs: select
     uses: sitnikovik/abds/.github/workflows/energosbyt.lab.yml@master
     with:
-      lab: '1'
+      lab: ${{ needs.select.outputs.lab }}
