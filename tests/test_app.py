@@ -8,71 +8,23 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 
+from errors import NotFound
 from http_api import Handler
 from service import EnergosbytService
 
 
-class UsersFake:
-    def __init__(self):
-        self.row = {
-            "id": 1,
-            "fio": "Иванов Иван",
-            "phone": "+79000000001",
-            "phone_prev": "",
-            "created_at": "2023-11-01 00:00:00",
-            "updated_at": "2023-11-01 00:00:00",
-        }
-
-    def get(self, user_id):
-        return self.row.copy() if user_id == 1 else None
-
-    def save(self, user_id, fio, phone, phone_prev, created_at, updated_at):
-        self.row.update(fio=fio, phone=phone, phone_prev=phone_prev,
-                        created_at=created_at, updated_at=updated_at)
-
-
-class BindingsFake:
-    def __init__(self):
-        self.active = {"gauge_id": 1, "created_at": "2023-11-01 00:00:00", "version": 1}
-        self.cancelled = None
-        self.installed = None
-
-    def active_for_realty(self, realty_id):
-        return self.active
-
-    def next_version(self, realty_id):
-        return 2
-
-    def cancel(self, realty_id, active):
-        self.cancelled = (realty_id, active)
-
-    def install(self, realty_id, gauge_id, created_at, version):
-        self.installed = (realty_id, gauge_id, version)
-
-
 class ServiceTests(unittest.TestCase):
-    def test_user_name_and_previous_phone(self):
-        users = UsersFake()
-        service = EnergosbytService(SimpleNamespace(users=users))
-        service.update_user(1, {"fio": "Петров Пётр", "phone": "+79111111111"})
-        service.update_user(1, {"phone": "+79222222222"})
-        self.assertEqual(service.get_user(1), {
-            "id": 1,
-            "fio": "Петров Пётр",
-            "phone": "+79222222222",
-            "phone_prev": "+79111111111",
-        })
-
-    def test_gauge_replacement_cancels_previous_version(self):
-        bindings = BindingsFake()
+    def test_payment_count_ignores_pagination(self):
         repos = SimpleNamespace(
-            realty=SimpleNamespace(exists=lambda realty_id: True),
-            gauges=SimpleNamespace(exists=lambda gauge_id: True),
-            bindings=bindings,
+            realty=SimpleNamespace(get=lambda realty_id: {"id": realty_id}),
+            payments=SimpleNamespace(
+                count_for_realty=lambda realty_id: 2,
+                list_for_realty=lambda realty_id, limit, offset: [],
+            ),
         )
-        EnergosbytService(repos).install_gauge(1, 2)
-        self.assertEqual(bindings.cancelled[1]["version"], 1)
-        self.assertEqual(bindings.installed, (1, 2, 2))
+        self.assertEqual(EnergosbytService(repos).list_payments(1, 0, 2), {
+            "payments": [], "count": 2,
+        })
 
 
 class HttpTests(unittest.TestCase):
@@ -80,7 +32,17 @@ class HttpTests(unittest.TestCase):
     def setUpClass(cls):
         from http.server import ThreadingHTTPServer
 
+        def payments(realty_id, limit, offset):
+            if realty_id != 1:
+                raise NotFound()
+            rows = [
+                {"price": 200, "invoice_deadline": "2026-11-10", "created_at": "2026-11-05 12:00:00"},
+                {"price": 150, "invoice_deadline": "2026-10-10", "created_at": "2026-10-05 12:00:00"},
+            ]
+            return {"payments": rows[offset:offset + limit], "count": len(rows)}
+
         Handler.service = SimpleNamespace(
+            list_payments=payments,
             get_user=lambda user_id: {"id": user_id, "fio": "Иванов", "phone": "+7900", "phone_prev": ""},
             list_readings=lambda realty_id, date_from, date_to: {"readings": [], "count": 0},
         )
@@ -111,6 +73,18 @@ class HttpTests(unittest.TestCase):
         status, body = self.request("GET", "/realty/1/readings?date_from=bad&date_to=2026-10-01")
         self.assertEqual(status, 400)
         self.assertEqual(json.loads(body), {"message": 'invalid "date_from" parameter'})
+
+
+    def test_payments_pagination_and_errors(self):
+        status, body = self.request("GET", "/realty/1/payments?limit=1&offset=1")
+        self.assertEqual(status, 200)
+        page = json.loads(body)
+        self.assertEqual(page["count"], 2)
+        self.assertEqual([payment["price"] for payment in page["payments"]], [150])
+        self.assertEqual(self.request("GET", "/realty/1/payments?limit=0")[0], 200)
+        self.assertEqual(self.request("GET", "/realty/1/payments?offset=-1")[0], 400)
+        self.assertEqual(self.request("GET", "/realty/1/payments?limit=" + "9" * 100)[0], 400)
+        self.assertEqual(self.request("GET", "/realty/2/payments")[0], 404)
 
 
 if __name__ == "__main__":

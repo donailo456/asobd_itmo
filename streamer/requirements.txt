@@ -1,0 +1,3 @@
+# Official Linux wheels for the Python version in Dockerfile.
+confluent-kafka @ https://files.pythonhosted.org/packages/63/ab/3d9ff1d6efdd5cc577f92dc24debfebf08dcce46d2fa0dd7cd7094a9cfc8/confluent_kafka-2.12.2-cp312-cp312-manylinux_2_28_aarch64.whl#sha256=d35f5c5b84f6803eb7e974802577aa3a317bd9e44a438c7bd4074b56098467f2 ; platform_machine == 'aarch64'
+confluent-kafka @ https://files.pythonhosted.org/packages/aa/cc/41b8f1bf6bd1ae978baf0928f79913493fbb036a53174d5658212c58cca5/confluent_kafka-2.12.2-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=f189203de0200b986e2243215e052e787d8a426d92df815c440b76150da5b194 ; platform_machine == 'x86_64'

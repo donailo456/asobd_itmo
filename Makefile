@@ -1,8 +1,10 @@
 COMPOSE = docker compose --env-file .env.local
 
-.PHONY: run stop gen load setup teardown
+.PHONY: run stop gen load schema kafka-schema setup teardown streamer-start streamer-stop
 run:
-	$(COMPOSE) up -d --build --wait
+	mkdir -p volume/prometheus volume/grafana volume/kafka
+	chmod a+w volume/kafka
+	LOCAL_UID=$$(id -u) LOCAL_GID=$$(id -g) $(COMPOSE) up -d --build --wait
 
 stop:
 	$(COMPOSE) down
@@ -13,10 +15,23 @@ gen:
 load:
 	python3 scripts/load.py
 
+schema:
+	python3 scripts/schema.py schema
+
+kafka-schema:
+	python3 scripts/schema.py kafka-schema
+
 setup:
-	$(COMPOSE) exec -T clickhouse clickhouse-client --multiquery < sql/schema.sql
+	$(MAKE) schema
+	$(MAKE) kafka-schema
 	$(MAKE) gen
 	$(MAKE) load
 
-teardown:
-	$(COMPOSE) exec -T clickhouse clickhouse-client --query 'DROP DATABASE IF EXISTS energosbyt SYNC'
+teardown: streamer-stop
+	python3 scripts/schema.py teardown
+
+streamer-start:
+	$(COMPOSE) up -d --build --no-deps streamer
+
+streamer-stop:
+	$(COMPOSE) --profile streamer stop streamer

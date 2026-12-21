@@ -36,6 +36,3 @@ class ClickHouseClient:
     def one(self, sql):
         values = self.rows(sql)
         return values[0] if values else None
-
-    def execute(self, sql):
-        self.query(sql)
