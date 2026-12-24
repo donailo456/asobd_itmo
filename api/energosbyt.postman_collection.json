@@ -1,64 +1,285 @@
 {
   "info": {
-    "name": "ЭнергоСбыт — лабораторная 2",
+    "name": "ЭнергоСбыт",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "airflow_url",
       "value": "http://localhost:8081"
+    },
+    {
+      "key": "airflow_user",
+      "value": "admin"
+    },
+    {
+      "key": "airflow_password",
+      "value": "admin"
+    },
+    {
+      "key": "airflow_token",
+      "value": ""
+    },
+    {
+      "key": "billing_run_id",
+      "value": "manual__billing_2023_11"
+    },
+    {
+      "key": "logical_date",
+      "value": "2023-12-15T00:00:00+03:00"
+    },
+    {
+      "key": "interval_start",
+      "value": "2023-11-11T03:00:00+03:00"
+    },
+    {
+      "key": "interval_end",
+      "value": "2023-12-11T03:00:00+03:00"
     }
   ],
   "item": [
     {
-      "name": "Ping",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/ping"
-      }
+      "name": "Лабораторная 1 · SCD",
+      "item": [
+        {
+          "name": "Ping",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/ping"
+          }
+        },
+        {
+          "name": "Get user",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/users/1"
+          }
+        },
+        {
+          "name": "Patch user",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"fio\":\"Петров Пётр Петрович\",\"phone\":\"+79111111111\"}"
+            },
+            "url": "{{base_url}}/users/1"
+          }
+        },
+        {
+          "name": "Get realty",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/realty/1"
+          }
+        },
+        {
+          "name": "Get readings",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/realty/1/readings?date_from=2026-10-01&date_to=2026-10-31"
+          }
+        },
+        {
+          "name": "Post reading",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"user_id\":1,\"gauge_id\":1001,\"tariff_id\":1,\"reading_date\":\"2026-10-01\",\"day_kw\":5000,\"night_kw\":2000}"
+            },
+            "url": "{{base_url}}/realty/1/readings"
+          }
+        },
+        {
+          "name": "Get invoices",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/realty/1/invoices?limit=10&offset=0"
+          }
+        },
+        {
+          "name": "Get tariff",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/tariffs?date=2026-10-27"
+          }
+        },
+        {
+          "name": "Install gauge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"gauge_id\":2}"
+            },
+            "url": "{{base_url}}/realty/1/gauges"
+          }
+        }
+      ]
     },
     {
-      "name": "Get user",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/users/1"
-      }
+      "name": "Лабораторная 2 · Kafka и ClickHouse",
+      "item": [
+        {
+          "name": "GET /realty/{id}/payments",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/realty/1/payments?limit=10&offset=0"
+          },
+          "response": []
+        }
+      ]
     },
     {
-      "name": "Get realty",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/realty/1"
-      }
-    },
-    {
-      "name": "Get readings",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/realty/1/readings?date_from=2026-10-01&date_to=2026-10-31"
-      }
-    },
-    {
-      "name": "Get invoices",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/realty/1/invoices?limit=10&offset=0"
-      }
-    },
-    {
-      "name": "Get tariff",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/tariffs?date=2026-10-27"
-      }
-    },
-    {
-      "name": "GET /realty/{id}/payments",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/realty/1/payments?limit=10&offset=0"
+      "name": "Лабораторная 3 · Airflow",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{airflow_token}}",
+            "type": "string"
+          }
+        ]
       },
-      "response": []
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{airflow_url}}/healthz",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Get Airflow token",
+          "request": {
+            "method": "POST",
+            "url": "{{airflow_url}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{airflow_user}}\",\n  \"password\": \"{{airflow_password}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) pm.collectionVariables.set(\"airflow_token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get billing DAG",
+          "request": {
+            "method": "GET",
+            "url": "{{airflow_url}}/api/v2/dags/energosbyt_billing"
+          }
+        },
+        {
+          "name": "Unpause billing DAG",
+          "request": {
+            "method": "PATCH",
+            "url": "{{airflow_url}}/api/v2/dags/energosbyt_billing",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_paused\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Trigger billing month",
+          "request": {
+            "method": "POST",
+            "url": "{{airflow_url}}/api/v2/dags/energosbyt_billing/dagRuns",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dag_run_id\": \"{{billing_run_id}}\",\n  \"logical_date\": \"{{logical_date}}\",\n  \"data_interval_start\": \"{{interval_start}}\",\n  \"data_interval_end\": \"{{interval_end}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get billing run",
+          "request": {
+            "method": "GET",
+            "url": "{{airflow_url}}/api/v2/dags/energosbyt_billing/dagRuns/{{billing_run_id}}"
+          }
+        },
+        {
+          "name": "List task instances",
+          "request": {
+            "method": "GET",
+            "url": "{{airflow_url}}/api/v2/dags/energosbyt_billing/dagRuns/{{billing_run_id}}/taskInstances"
+          }
+        },
+        {
+          "name": "Clear billing run",
+          "request": {
+            "method": "POST",
+            "url": "{{airflow_url}}/api/v2/dags/energosbyt_billing/dagRuns/{{billing_run_id}}/clear",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dry_run\": false\n}"
+            }
+          }
+        }
+      ]
     }
   ]
 }
