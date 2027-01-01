@@ -9,7 +9,7 @@ TOPICS = tuple(f"{stream}_shard{shard}" for shard in SHARDS for stream in ("gaug
 
 
 def create_schema():
-    for filename in ("schema.sql", "distributed.sql"):
+    for filename in ("schema.sql", "distributed.sql", "billing.sql"):
         clickhouse((ROOT / "sql" / filename).read_text())
 
 
